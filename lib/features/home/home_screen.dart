@@ -161,7 +161,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _editNote(Note note) async {
     final newText = (await EditNoteDialog.show(context, note.text))?.trim();
     if (newText == null || newText.isEmpty || newText == note.text) return;
-    _noteRepo.save(note.withText(newText));
+    // For checklists each line is an item; unchanged lines keep their check.
+    _noteRepo.save(note.type == NoteType.checklist ? note.withItemLines(newText) : note.withText(newText));
+    _reload();
+  }
+
+  void _updateNote(Note updated) {
+    _noteRepo.save(updated);
     _reload();
   }
 
@@ -180,8 +186,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _showNoteMenu(Note note) {
     showActionSheet(context, [
-      if (note.type == NoteType.text)
+      if (note.isEditable)
         SheetAction(icon: Icons.edit_outlined, label: 'Edit', onTap: () => _editNote(note)),
+      if (note.type == NoteType.text)
+        SheetAction(
+          icon: Icons.checklist,
+          label: 'Turn into checklist',
+          onTap: () => _updateNote(note.toChecklist()),
+        ),
+      if (note.type == NoteType.checklist)
+        SheetAction(
+          icon: Icons.notes,
+          label: 'Turn back into text',
+          onTap: () => _updateNote(note.toText()),
+        ),
       SheetAction(
         icon: Icons.drive_file_move_outline,
         label: 'Move to folder',
@@ -398,6 +416,7 @@ class _HomeScreenState extends State<HomeScreen> {
           folder: _folderById(note.folderId),
           flash: note.id == _flashNoteId,
           onMenu: () => _showNoteMenu(note),
+          onToggleItem: (i) => _updateNote(note.toggleItem(i)),
         );
       },
     );

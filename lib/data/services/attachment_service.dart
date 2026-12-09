@@ -12,7 +12,7 @@ class AttachmentService {
         NoteType.image => 'images',
         NoteType.file => 'files',
         NoteType.voice => 'voice',
-        NoteType.text => 'misc',
+        NoteType.text || NoteType.checklist => 'misc',
       };
 
   static String fileNameOf(String path) => path.split(Platform.pathSeparator).last.split('/').last;
