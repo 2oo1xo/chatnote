@@ -1,0 +1,154 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:open_filex/open_filex.dart';
+
+import '../../../core/formatters.dart';
+import '../../../data/models/folder.dart';
+import '../../../data/models/note.dart';
+import 'image_viewer.dart';
+import 'voice_player.dart';
+
+/// A chat-style bubble for any note type. Long-press to drag it onto a folder,
+/// double-tap for the note menu.
+class NoteBubble extends StatelessWidget {
+  /// Color of notes that are not in any folder.
+  static const _unfiledColor = Color(0xFF6B7280);
+
+  static const _radius = BorderRadius.only(
+    topLeft: Radius.circular(18),
+    topRight: Radius.circular(18),
+    bottomLeft: Radius.circular(18),
+    bottomRight: Radius.circular(4),
+  );
+
+  final Note note;
+  final Folder? folder;
+  final bool flash;
+  final VoidCallback onMenu;
+
+  const NoteBubble({
+    super.key,
+    required this.note,
+    this.folder,
+    this.flash = false,
+    required this.onMenu,
+  });
+
+  bool get _isImage => note.type == NoteType.image;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = folder?.color ?? _unfiledColor;
+
+    final bubble = AnimatedContainer(
+      duration: const Duration(milliseconds: 400),
+      curve: Curves.easeOut,
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: _isImage ? const EdgeInsets.all(4) : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.65),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: flash ? 0.30 : 0.12),
+        borderRadius: _radius,
+        boxShadow: flash
+            ? [BoxShadow(color: color.withValues(alpha: 0.4), blurRadius: 14, spreadRadius: 1)]
+            : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildContent(context, color),
+          const SizedBox(height: 4),
+          Padding(
+            padding: _isImage ? const EdgeInsets.only(right: 6, bottom: 2) : EdgeInsets.zero,
+            child: _buildFooter(color),
+          ),
+        ],
+      ),
+    );
+
+    return Align(
+      alignment: Alignment.centerRight,
+      child: GestureDetector(
+        onDoubleTap: onMenu,
+        child: LongPressDraggable<String>(
+          data: note.id,
+          feedback: Material(
+            color: Colors.transparent,
+            child: Transform.rotate(angle: -0.03, child: bubble),
+          ),
+          childWhenDragging: Opacity(opacity: 0.3, child: bubble),
+          child: bubble,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(BuildContext context, Color color) {
+    final path = note.filePath;
+    return switch (note.type) {
+      NoteType.text => Text(
+          note.text,
+          style: TextStyle(fontSize: 14, color: color.withValues(alpha: 0.95)),
+        ),
+      NoteType.image => ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: path != null && File(path).existsSync()
+              ? GestureDetector(
+                  onTap: () => ImageViewer.open(context, path),
+                  child: Image.file(File(path), width: 200, fit: BoxFit.cover),
+                )
+              : const _BrokenAttachment(),
+        ),
+      NoteType.file => GestureDetector(
+          onTap: path == null ? null : () => OpenFilex.open(path),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.insert_drive_file_outlined, color: color, size: 28),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                note.text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: color, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ]),
+        ),
+      NoteType.voice => path == null
+          ? const _BrokenAttachment()
+          : VoicePlayer(path: path, durationMs: note.durationMs ?? 0, color: color),
+    };
+  }
+
+  Widget _buildFooter(Color color) {
+    final style = TextStyle(fontSize: 9, color: color.withValues(alpha: 0.5));
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      if (folder != null) ...[
+        Icon(folder!.icon, size: 10, color: color.withValues(alpha: 0.6)),
+        const SizedBox(width: 3),
+        Text(folder!.name, style: style.copyWith(color: color.withValues(alpha: 0.6))),
+        const SizedBox(width: 6),
+      ],
+      Text(formatClock(note.createdAt), style: style),
+      if (note.editedAt != null) ...[
+        const SizedBox(width: 4),
+        Text('· edited', style: style.copyWith(fontStyle: FontStyle.italic)),
+      ],
+    ]);
+  }
+}
+
+/// Placeholder for an attachment whose file is missing.
+class _BrokenAttachment extends StatelessWidget {
+  const _BrokenAttachment();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 200,
+        height: 120,
+        color: Colors.grey.shade200,
+        child: const Icon(Icons.broken_image),
+      );
+}
