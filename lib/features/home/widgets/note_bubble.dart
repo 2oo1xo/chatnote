@@ -45,8 +45,8 @@ class NoteBubble extends StatelessWidget {
       duration: const Duration(milliseconds: 400),
       curve: Curves.easeOut,
       margin: const EdgeInsets.only(bottom: 8),
-      padding: _isImage ? const EdgeInsets.all(4) : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.65),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: color.withValues(alpha: flash ? 0.30 : 0.12),
         borderRadius: _radius,
@@ -54,17 +54,19 @@ class NoteBubble extends StatelessWidget {
             ? [BoxShadow(color: color.withValues(alpha: 0.4), blurRadius: 14, spreadRadius: 1)]
             : null,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildContent(context, color),
-          const SizedBox(height: 4),
-          Padding(
-            padding: _isImage ? const EdgeInsets.only(right: 6, bottom: 2) : EdgeInsets.zero,
-            child: _buildFooter(color),
-          ),
-        ],
+      // IntrinsicWidth lets the footer strip span the bubble's full width.
+      child: IntrinsicWidth(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: _isImage ? const EdgeInsets.all(4) : const EdgeInsets.fromLTRB(14, 10, 14, 8),
+              child: Align(alignment: Alignment.centerLeft, widthFactor: 1, child: _buildContent(context, color)),
+            ),
+            _buildFooterStrip(color),
+          ],
+        ),
       ),
     );
 
@@ -122,21 +124,26 @@ class NoteBubble extends StatelessWidget {
     };
   }
 
-  Widget _buildFooter(Color color) {
-    final style = TextStyle(fontSize: 9, color: color.withValues(alpha: 0.5));
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      if (folder != null) ...[
-        Icon(folder!.icon, size: 10, color: color.withValues(alpha: 0.6)),
-        const SizedBox(width: 3),
-        Text(folder!.name, style: style.copyWith(color: color.withValues(alpha: 0.6))),
-        const SizedBox(width: 6),
-      ],
-      Text(formatClock(note.createdAt), style: style),
-      if (note.editedAt != null) ...[
-        const SizedBox(width: 4),
-        Text('· edited', style: style.copyWith(fontStyle: FontStyle.italic)),
-      ],
-    ]);
+  /// Bottom band in a deeper shade of the folder color, holding folder name and time.
+  Widget _buildFooterStrip(Color color) {
+    final style = TextStyle(fontSize: 9, color: color.withValues(alpha: 0.75));
+    return Container(
+      color: color.withValues(alpha: 0.18),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+        if (folder != null) ...[
+          Icon(folder!.icon, size: 10, color: color.withValues(alpha: 0.85)),
+          const SizedBox(width: 3),
+          Text(folder!.name, style: style.copyWith(color: color.withValues(alpha: 0.85))),
+          const SizedBox(width: 6),
+        ],
+        Text(formatClock(note.createdAt), style: style),
+        if (note.editedAt != null) ...[
+          const SizedBox(width: 4),
+          Text('· edited', style: style.copyWith(fontStyle: FontStyle.italic)),
+        ],
+      ]),
+    );
   }
 }
 
