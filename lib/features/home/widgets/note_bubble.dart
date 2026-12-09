@@ -7,6 +7,7 @@ import '../../../core/formatters.dart';
 import '../../../data/models/folder.dart';
 import '../../../data/models/note.dart';
 import 'image_viewer.dart';
+import 'checklist_view.dart';
 import 'voice_player.dart';
 
 /// A chat-style bubble for any note type. Long-press to drag it onto a folder,
@@ -27,12 +28,16 @@ class NoteBubble extends StatelessWidget {
   final bool flash;
   final VoidCallback onMenu;
 
+  /// Called with the item index when a checklist box is tapped.
+  final ValueChanged<int> onToggleItem;
+
   const NoteBubble({
     super.key,
     required this.note,
     this.folder,
     this.flash = false,
     required this.onMenu,
+    required this.onToggleItem,
   });
 
   bool get _isImage => note.type == NoteType.image;
@@ -92,6 +97,7 @@ class NoteBubble extends StatelessWidget {
           note.text,
           style: TextStyle(fontSize: 14, color: color.withValues(alpha: 0.95)),
         ),
+      NoteType.checklist => ChecklistView(items: note.items, color: color, onToggle: onToggleItem),
       NoteType.image => ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: path != null && File(path).existsSync()
