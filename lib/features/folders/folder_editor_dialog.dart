@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/formatters.dart';
 import '../../data/models/folder.dart';
+import '../../data/models/folder_palette.dart';
 import '../../shared/widgets/folder_avatar.dart';
-import 'folder_palette.dart';
 
 /// Create a folder (no [initial]) or edit one. Pops the resulting [Folder],
 /// or null when cancelled.

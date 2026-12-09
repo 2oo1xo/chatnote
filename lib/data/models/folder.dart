@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'folder_palette.dart';
+
 class Folder {
   /// The synthetic "All" folder. It is never stored; notes in it have no folderId.
   static const inboxId = 'inbox';
@@ -35,7 +37,21 @@ class Folder {
   factory Folder.fromMap(Map m) => Folder(
         id: m['id'],
         name: m['name'],
-        icon: IconData(m['iconCode'], fontFamily: m['iconFont'] ?? 'MaterialIcons'),
+        icon: _iconFor(m['iconCode'], m['iconFont'] ?? 'MaterialIcons'),
         color: Color(m['colorValue']),
       );
+
+  /// Icon used when a stored icon isn't in [folderIcons] (e.g. a backup from a
+  /// newer app version).
+  static const fallbackIcon = Icons.folder_outlined;
+
+  /// Finds the stored icon in the fixed [folderIcons] list. Building a new
+  /// `IconData` from the stored number would stop release builds from
+  /// stripping unused icons, and `flutter build --release` fails on that.
+  static IconData _iconFor(int? codePoint, String fontFamily) {
+    for (final icon in folderIcons) {
+      if (icon.codePoint == codePoint && (icon.fontFamily ?? 'MaterialIcons') == fontFamily) return icon;
+    }
+    return fallbackIcon;
+  }
 }
